@@ -43,37 +43,37 @@ async function submit(lang: unknown) {
   }
 }
 
-test("a request from the English site goes to consultations@ and thanks the visitor in English", async () => {
+test("a request from the English site goes to info@ and thanks the visitor in English", async () => {
   const { status, sent } = await submit("en-us");
   assert.equal(status, 200);
   assert.equal(sent.length, 2);
   const [notification, thankYou] = sent;
-  assert.equal(notification.to, "consultations@lovelydayscounseling.com");
-  assert.equal(notification.from, "Gladys Henriquez <consultations@lovelydayscounseling.com>");
+  assert.equal(notification.to, "info@lovelydayscounseling.com");
+  assert.equal(notification.from, "Gladys Henriquez <info@lovelydayscounseling.com>");
   assert.equal(thankYou.to, "ana@example.com");
-  assert.equal(thankYou.from, "Gladys Henriquez <consultations@lovelydayscounseling.com>");
+  assert.equal(thankYou.from, "Gladys Henriquez <info@lovelydayscounseling.com>");
   assert.equal(thankYou.subject, "Thank you for reaching out");
   assert.match(thankYou.html, /Thank you for reaching out and taking the first step/);
 });
 
-test("a request from the Spanish site goes to consultas@ and thanks the visitor in Spanish", async () => {
+test("a request from the Spanish site also goes to info@ and thanks the visitor in Spanish", async () => {
   const { status, sent } = await submit("es-us");
   assert.equal(status, 200);
   assert.equal(sent.length, 2);
   const [notification, thankYou] = sent;
-  assert.equal(notification.to, "consultas@lovelydayscounseling.com");
-  assert.equal(notification.from, "Gladys Henriquez <consultas@lovelydayscounseling.com>");
+  assert.equal(notification.to, "info@lovelydayscounseling.com");
+  assert.equal(notification.from, "Gladys Henriquez <info@lovelydayscounseling.com>");
   assert.equal(thankYou.to, "ana@example.com");
-  assert.equal(thankYou.from, "Gladys Henriquez <consultas@lovelydayscounseling.com>");
+  assert.equal(thankYou.from, "Gladys Henriquez <info@lovelydayscounseling.com>");
   assert.equal(thankYou.subject, "Gracias por comunicarse conmigo");
   assert.match(thankYou.html, /lang="es"/);
   assert.match(thankYou.html, /Gracias por comunicarse conmigo y por dar este primer paso/);
   assert.doesNotMatch(thankYou.html, /Thank you for reaching out/);
 });
 
-test("a request without a known language falls back to English and consultations@", async () => {
+test("a request without a known language falls back to English and info@", async () => {
   const { sent } = await submit(undefined);
-  assert.equal(sent[0].to, "consultations@lovelydayscounseling.com");
+  assert.equal(sent[0].to, "info@lovelydayscounseling.com");
   assert.equal(sent[1].subject, "Thank you for reaching out");
 });
 

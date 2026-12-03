@@ -5,6 +5,8 @@
 - Added invisible Google reCAPTCHA v3 to the consultation form (registered in the developer's Google account, "Lovely Days Counseling form", for lovelydayscounseling.com and localhost). Visitors never click anything; the floating badge is hidden and the form shows Google's required notice in English or Spanish.
 - `/api/consultation` now refuses (403, no email) any request without a Google-confirmed token for the `consultation` action with a score of at least 0.5, whenever `RECAPTCHA_SECRET_KEY` is set. Added route tests for missing, rejected, low-score, wrong-action and good tokens.
 - Production needs `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` and `RECAPTCHA_SECRET_KEY` in Vercel, then a deploy.
+- Both keys were added in Vercel and the captcha is live; checked on the live site (bot requests refused, a real browser scored 0.9).
+- Consultation emails moved back to `info@lovelydayscounseling.com` for both languages. consultations@ has an automatic reply Gladys set up for other uses, so visitors were getting two emails at once and Gmail sent the site's thank-you to spam. consultas@ was never created as a mailbox. The addresses shown on the site's pages in Prismic were not changed.
 
 ## 2026-10-27 — Watch dial correction
 

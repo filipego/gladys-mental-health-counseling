@@ -9,18 +9,16 @@ import {
   thankYouSubject,
 } from "@/emails/ConsultationThankYouEmail";
 import { consultationSchema } from "@/lib/consultation-schema";
-import { defaultLocale, isLocale, type Locale } from "@/lib/i18n";
+import { defaultLocale, isLocale } from "@/lib/i18n";
 import { verifyRecaptchaToken } from "@/lib/recaptcha";
 
 /**
- * Each site language has its own inbox: requests from the English site go to
- * consultations@ and requests from the Spanish site go to consultas@. The same
- * address sends the visitor's thank-you email, so their replies land there too.
+ * Every consultation request, from the English or the Spanish site, goes to
+ * info@. The same address sends the visitor's thank-you email, so their replies
+ * land there too. (consultations@ has its own automatic reply, so it is not
+ * used here: visitors would get two emails at once.)
  */
-const consultationInbox: Record<Locale, string> = {
-  "en-us": "consultations@lovelydayscounseling.com",
-  "es-us": "consultas@lovelydayscounseling.com",
-};
+const consultationInbox = "info@lovelydayscounseling.com";
 
 /**
  * Public origin for email images: an explicit override, else the origin that
@@ -68,7 +66,7 @@ export async function POST(request: Request) {
   // The site language the form was sent from: picks the inbox and the thank-you language
   const requestLang = (payload as { lang?: unknown }).lang;
   const lang = isLocale(requestLang) ? requestLang : defaultLocale;
-  const to = consultationInbox[lang];
+  const to = consultationInbox;
   const from = `Gladys Henriquez <${to}>`;
   const requesterEmail = data.email || undefined;
   const resend = new Resend(apiKey);
