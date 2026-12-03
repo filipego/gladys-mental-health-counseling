@@ -46,6 +46,12 @@ Check `package.json` for exact installed versions. Use official documentation fo
 - TypeScript runs in strict mode.
 - `tsx` runs the site's Node test suite through `npm test`.
 
+## Google reCAPTCHA v3
+
+- No npm package: `ConsultationForm` loads `https://www.google.com/recaptcha/api.js?render=<site key>` with `next/script` and calls `grecaptcha.execute(siteKey, { action: "consultation" })` when the visitor submits.
+- It is invisible (no checkbox or challenge). The `.grecaptcha-badge` is hidden in `globals.css`, which Google allows only when the form shows its "protected by reCAPTCHA" notice with Privacy Policy and Terms links; keep that notice.
+- Server verification lives in `src/lib/recaptcha.ts` (Google `siteverify`, minimum score 0.5). The key is registered in the developer's Google account under the label "Lovely Days Counseling form" for lovelydayscounseling.com and localhost.
+
 ## Dependency Policy
 
 The approved baseline is the dependency set in `package.json`. Add another library only for a concrete project requirement, and document any project-wide rule it introduces.

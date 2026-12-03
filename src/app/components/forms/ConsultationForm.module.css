@@ -35,6 +35,8 @@
 .submit { cursor:pointer; }
 .submit:disabled { cursor:wait; opacity:.7; }
 .privacy { color:#fdfcfc; font-size:13px; }
+.recaptchaNote { margin:-16px 0 0; max-width:60ch; color:#e2d2d5; font-size:12px; line-height:1.5; }
+.recaptchaNote a { color:inherit; text-decoration:underline; text-underline-offset:2px; }
 .alert { display:grid; grid-template-columns:28px minmax(0,1fr); align-items:start; gap:12px; max-width:680px; margin:0 0 36px; border:1px solid rgb(255 179 189 / .42); border-left:4px solid var(--form-error); border-radius:0 6px 6px 0; background:rgb(71 10 34 / .3); padding:16px 18px; color:#ffd8dc; font-size:14px; line-height:1.5; }
 .alert p { margin:1px 0 0; }
 .alertMark { display:grid; place-items:center; width:24px; height:24px; border:1px solid var(--form-error); border-radius:50%; color:var(--form-error); font-size:14px; font-weight:700; line-height:1; }

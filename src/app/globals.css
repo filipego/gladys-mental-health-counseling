@@ -2718,3 +2718,6 @@ a {
     transition: none;
   }
 }
+
+/* Google reCAPTCHA v3 runs invisibly; its floating badge is hidden and the consultation form shows Google's required notice instead. */
+.grecaptcha-badge { visibility: hidden; }

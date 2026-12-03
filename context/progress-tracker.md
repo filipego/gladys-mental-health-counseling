@@ -1,5 +1,11 @@
 # Progress Tracker
 
+## 2026-12-03 — Consultation form spam protection
+
+- Added invisible Google reCAPTCHA v3 to the consultation form (registered in the developer's Google account, "Lovely Days Counseling form", for lovelydayscounseling.com and localhost). Visitors never click anything; the floating badge is hidden and the form shows Google's required notice in English or Spanish.
+- `/api/consultation` now refuses (403, no email) any request without a Google-confirmed token for the `consultation` action with a score of at least 0.5, whenever `RECAPTCHA_SECRET_KEY` is set. Added route tests for missing, rejected, low-score, wrong-action and good tokens.
+- Production needs `NEXT_PUBLIC_RECAPTCHA_SITE_KEY` and `RECAPTCHA_SECRET_KEY` in Vercel, then a deploy.
+
 ## 2026-10-27 — Watch dial correction
 
 - Corrected the tone-adjusted `prototypes/pages/assets/gladys-portrait-seated-window.png` using the user's original `IMG_9243 2.jpeg` as the watch reference. Restored the rotated 12/3/6/9 dial with dot markers through a built-in image edit and a masked composite.

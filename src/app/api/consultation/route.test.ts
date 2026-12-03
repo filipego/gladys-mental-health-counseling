@@ -76,3 +76,60 @@ test("a request without a known language falls back to English and consultations
   assert.equal(sent[0].to, "consultations@lovelydayscounseling.com");
   assert.equal(sent[1].subject, "Thank you for reaching out");
 });
+
+/** Sends a valid form with reCAPTCHA switched on, faking Google's answer. */
+async function submitWithCaptcha(token: unknown, google: { success: boolean; score?: number; action?: string }) {
+  const emails: unknown[] = [];
+  const realFetch = globalThis.fetch;
+  process.env.RESEND_API_KEY = "re_test";
+  process.env.RECAPTCHA_SECRET_KEY = "secret_test";
+  globalThis.fetch = (async (url: RequestInfo | URL, init?: RequestInit) => {
+    if (String(url).includes("google.com/recaptcha")) {
+      return new Response(JSON.stringify(google), { status: 200 });
+    }
+    emails.push(init?.body);
+    return new Response(JSON.stringify({ id: "email" }), { status: 200, headers: { "content-type": "application/json" } });
+  }) as typeof fetch;
+  try {
+    const response = await POST(
+      new Request("https://example.com/api/consultation", {
+        method: "POST",
+        body: JSON.stringify({ firstName: "Ana", contactBy: "email", email: "ana@example.com", supportFor: "myself", understand: true, lang: "en-us", recaptchaToken: token }),
+      }),
+    );
+    return { status: response.status, emails };
+  } finally {
+    globalThis.fetch = realFetch;
+    delete process.env.RECAPTCHA_SECRET_KEY;
+  }
+}
+
+test("with the captcha on, a form without a captcha token sends nothing", async () => {
+  const { status, emails } = await submitWithCaptcha(undefined, { success: true, score: 0.9, action: "consultation" });
+  assert.equal(status, 403);
+  assert.equal(emails.length, 0);
+});
+
+test("with the captcha on, a token Google rejects sends nothing", async () => {
+  const { status, emails } = await submitWithCaptcha("fake-token", { success: false });
+  assert.equal(status, 403);
+  assert.equal(emails.length, 0);
+});
+
+test("with the captcha on, a low bot-like score sends nothing", async () => {
+  const { status, emails } = await submitWithCaptcha("bot-token", { success: true, score: 0.1, action: "consultation" });
+  assert.equal(status, 403);
+  assert.equal(emails.length, 0);
+});
+
+test("with the captcha on, a token from another page's action sends nothing", async () => {
+  const { status, emails } = await submitWithCaptcha("other-token", { success: true, score: 0.9, action: "login" });
+  assert.equal(status, 403);
+  assert.equal(emails.length, 0);
+});
+
+test("with the captcha on, a person-like score is delivered", async () => {
+  const { status, emails } = await submitWithCaptcha("good-token", { success: true, score: 0.9, action: "consultation" });
+  assert.equal(status, 200);
+  assert.equal(emails.length, 2);
+});

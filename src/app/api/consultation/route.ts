@@ -10,6 +10,7 @@ import {
 } from "@/emails/ConsultationThankYouEmail";
 import { consultationSchema } from "@/lib/consultation-schema";
 import { defaultLocale, isLocale, type Locale } from "@/lib/i18n";
+import { verifyRecaptchaToken } from "@/lib/recaptcha";
 
 /**
  * Each site language has its own inbox: requests from the English site go to
@@ -45,6 +46,17 @@ export async function POST(request: Request) {
   const parsed = consultationSchema.safeParse(payload);
   if (!parsed.success) {
     return NextResponse.json({ message: "Please check the highlighted fields.", issues: parsed.error.flatten().fieldErrors }, { status: 422 });
+  }
+
+  // Spam protection: once the reCAPTCHA secret is set, nothing is emailed
+  // unless Google confirms this browser looks like a person.
+  const recaptchaSecret = process.env.RECAPTCHA_SECRET_KEY;
+  if (recaptchaSecret) {
+    const token = (payload as { recaptchaToken?: unknown }).recaptchaToken;
+    const remoteIp = request.headers.get("x-forwarded-for")?.split(",")[0]?.trim();
+    if (!(await verifyRecaptchaToken(recaptchaSecret, token, remoteIp))) {
+      return NextResponse.json({ kind: "captcha-failed", message: "Security check failed." }, { status: 403 });
+    }
   }
 
   const apiKey = process.env.RESEND_API_KEY;

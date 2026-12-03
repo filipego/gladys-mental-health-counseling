@@ -4,6 +4,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useForm, useWatch } from "react-hook-form";
 import { useEffect, useRef, useState } from "react";
 import type { SubmitHandler } from "react-hook-form";
+import Script from "next/script";
 
 import { Button } from "@/app/components/Button";
 import { Heading } from "@/app/components/Heading";
@@ -18,6 +19,34 @@ import {
   type ConsultationFormData,
 } from "@/lib/consultation-schema";
 import { defaultLocale, type Locale } from "@/lib/i18n";
+
+// Google reCAPTCHA v3 site key (public). Without it the form sends without a spam check.
+const recaptchaSiteKey = process.env.NEXT_PUBLIC_RECAPTCHA_SITE_KEY;
+
+declare global {
+  interface Window {
+    grecaptcha?: {
+      ready: (callback: () => void) => void;
+      execute: (siteKey: string, options: { action: string }) => Promise<string>;
+    };
+  }
+}
+
+/** Asks Google for a fresh, invisible spam-check token. No visitor ever clicks anything. */
+function getRecaptchaToken(siteKey: string) {
+  return new Promise<string | undefined>((resolve) => {
+    const timer = window.setTimeout(() => resolve(undefined), 15_000);
+    const done = (token?: string) => {
+      window.clearTimeout(timer);
+      resolve(token);
+    };
+    const grecaptcha = window.grecaptcha;
+    if (!grecaptcha) return done();
+    grecaptcha.ready(() => {
+      grecaptcha.execute(siteKey, { action: "consultation" }).then(done, () => done());
+    });
+  });
+}
 
 export type ConsultationFormCopy = {
   aboutHeading?: string;
@@ -105,6 +134,9 @@ const formText = {
   "en-us": {
     optional: "(optional)",
     sending: "Sending your request…",
+    recaptchaNote: ["This site is protected by reCAPTCHA and the Google ", "Privacy Policy", " and ", "Terms of Service", " apply."],
+    googleHl: "en",
+    captchaFailed: "We couldn't complete the security check. Your answers are still here. Please try again.",
     options: {
       email: "Email", phone: "Phone",
       myself: "Myself", teenager: "My child or teen", parent: "Me as a parent", unsure: "I'm not sure yet",
@@ -117,6 +149,9 @@ const formText = {
   "es-us": {
     optional: "(opcional)",
     sending: "Enviando su solicitud…",
+    recaptchaNote: ["Este sitio está protegido por reCAPTCHA y se aplican la ", "Política de privacidad", " y las ", "Condiciones del servicio", " de Google."],
+    googleHl: "es",
+    captchaFailed: "No pudimos completar la verificación de seguridad. Sus respuestas siguen aquí. Por favor, inténtelo de nuevo.",
     options: {
       email: "Correo electrónico", phone: "Teléfono",
       myself: "Para mí", teenager: "Mi hijo o hija (niño o adolescente)", parent: "Para mí como madre o padre", unsure: "Aún no lo sé",
@@ -159,7 +194,7 @@ export function ConsultationForm({
   const supportFor = useWatch({ control, name: "supportFor" });
   const meet = useWatch({ control, name: "meet" });
   const language = useWatch({ control, name: "language" });
-  const [status, setStatus] = useState<"idle" | "success" | "error">("idle");
+  const [status, setStatus] = useState<"idle" | "success" | "error" | "captcha">("idle");
   const successRef = useRef<HTMLDivElement>(null);
 
   // The message is much shorter than the form, so bring it into view instead of leaving the page scrolled past it
@@ -186,14 +221,24 @@ export function ConsultationForm({
       setStatus("success");
       return;
     }
+    // Google's invisible spam check: runs in the background when the visitor presses send
+    let recaptchaToken: string | undefined;
+    if (recaptchaSiteKey) {
+      recaptchaToken = await getRecaptchaToken(recaptchaSiteKey);
+      if (!recaptchaToken) {
+        setStatus("captcha");
+        return;
+      }
+    }
     try {
       const response = await fetch("/api/consultation", {
         method: "POST",
         headers: { "content-type": "application/json" },
-        body: JSON.stringify({ ...values, lang }),
+        body: JSON.stringify({ ...values, lang, recaptchaToken }),
       });
       if (!response.ok) {
-        setStatus("error");
+        const result = (await response.json().catch(() => null)) as { kind?: string } | null;
+        setStatus(result?.kind === "captcha-failed" ? "captcha" : "error");
         return;
       }
       setStatus("success");
@@ -251,7 +296,20 @@ export function ConsultationForm({
         <label className={styles.check}><input type="checkbox" {...register("understand")} /><span>{copy.consentText}</span></label>
         {errors.understand ? <p className={styles.error}>{errorText("understand")}</p> : null}
         {status === "error" ? <FormAlert>{copy.deliveryUnavailableMessage}</FormAlert> : null}
+        {status === "captcha" ? <FormAlert>{text.captchaFailed}</FormAlert> : null}
         <div className={styles.actions}><Button className={styles.submit} type="submit" variant="inverse" disabled={isSubmitting}>{isSubmitting ? <>{text.sending} <LoadingDots /></> : copy.submitLabel}</Button><TextLink href={copy.privacyHref} tone="light" className={styles.privacy} {...(copy.privacyHref.startsWith("#") ? {} : { target: "_blank", rel: "noopener noreferrer" })}>{copy.privacyLabel}</TextLink></div>
+        {recaptchaSiteKey ? (
+          <>
+            <Script src={`https://www.google.com/recaptcha/api.js?render=${recaptchaSiteKey}&hl=${text.googleHl}`} strategy="afterInteractive" />
+            <p className={styles.recaptchaNote}>
+              {text.recaptchaNote[0]}
+              <a href={`https://policies.google.com/privacy?hl=${text.googleHl}`} target="_blank" rel="noopener noreferrer">{text.recaptchaNote[1]}</a>
+              {text.recaptchaNote[2]}
+              <a href={`https://policies.google.com/terms?hl=${text.googleHl}`} target="_blank" rel="noopener noreferrer">{text.recaptchaNote[3]}</a>
+              {text.recaptchaNote[4]}
+            </p>
+          </>
+        ) : null}
       </div>
     </form>
   );
